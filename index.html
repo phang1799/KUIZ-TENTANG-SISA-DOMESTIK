@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pengembaraan Eco Hero - Geografi Tingkatan 1</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#102b3b;color:#f5fff4;font-family:system-ui,Arial,sans-serif}
+.wrap{max-width:1000px;margin:auto;padding:14px}.head{text-align:center}.head h1{margin:4px;color:#a9f27c;font-size:clamp(22px,4vw,34px)}.head p{margin:4px 0 12px;color:#d1f4d4}
+.panel{background:#f5fff0;color:#1e3b36;border:4px solid #b5ef83;border-radius:14px;padding:12px;box-shadow:0 5px 0 #416d4d}
+.setup{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}.setup input{padding:10px;border:2px solid #b4d8b5;border-radius:9px;font-size:16px;min-width:180px}
+button{cursor:pointer;border:0;border-radius:9px;padding:10px 14px;font-weight:800;background:#ffd35a;color:#493600;box-shadow:0 3px 0 #bd8b26}button:active{transform:translateY(2px);box-shadow:0 1px 0 #bd8b26}
+.hud{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:10px 0;font-weight:800;color:#eaffdc}
+canvas{width:100%;height:auto;display:block;background:#9bdc8c;border:4px solid #d5ffbd;border-radius:10px;image-rendering:pixelated;touch-action:none}
+.bottom{display:grid;grid-template-columns:1.1fr 1fr;gap:10px;margin-top:10px}.log{min-height:100px;line-height:1.45}.log h3{margin:0 0 6px}.inv{display:flex;gap:7px;flex-wrap:wrap}.item{background:#e1f5d9;border:2px solid #8acb7e;border-radius:8px;padding:6px 9px;font-size:13px}
+.controls{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:10px 0}.pad{display:flex;gap:7px}.ctrl{width:55px;height:48px;font-size:20px;touch-action:none}
+#dialog{display:none;margin-top:10px}.dialogBtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.dialogBtns button{background:#d8f4d1;color:#17432d;box-shadow:0 3px 0 #8dbd88}
+#quizOptions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}#quizOptions button{text-align:left;background:#e3f4ff;color:#153f59;box-shadow:0 3px 0 #9bbfd0}
+.small{font-size:12px;opacity:.8}.bar{height:10px;background:#d8e8d2;border-radius:9px;overflow:hidden}.bar>span{display:block;height:100%;background:#64c95d;width:0}
+@media(max-width:650px){.bottom{grid-template-columns:1fr}#quizOptions{grid-template-columns:1fr}.ctrl{width:50px}}
+</style></head>
+<body><div class="wrap">
+<div class="head"><h1>🌱 PENGEMBARAAN ECO HERO 🌏</h1><p>RPG 2D Geografi Tingkatan 1 · Misi: Selamatkan Bumi daripada pencemaran sisa domestik!</p></div>
+<div class="panel setup" id="setup">
+<input id="student" placeholder="Nama murid"><input id="className" placeholder="Kelas"><button id="start">MULA PENGEMBARAAN ▶</button>
+</div>
+<div class="hud"><span>⭐ Markah: <b id="score">0</b></span><span>🧠 Kuiz: <b id="done">0/25</b></span><span>🎒 Inventori: <b id="itemsCount">0</b></span><span>🗺️ Kawasan: <b id="area">Taman Desa</b></span></div>
+<canvas id="world" width="800" height="480"></canvas>
+<div class="controls"><div class="pad"><button class="ctrl" id="left">◀</button><button class="ctrl" id="right">▶</button><button class="ctrl" id="up">▲</button><button class="ctrl" id="down">▼</button></div><button id="act" class="ctrl" style="width:auto;padding:0 18px">A / BERCakap</button></div>
+<div class="small" style="text-align:center;color:#d9f6d3">Keyboard: WASD / anak panah untuk bergerak · E / ENTER untuk bercakap / berinteraksi. Telefon: guna butang arah dan A.</div>
+<div class="bottom">
+<div class="panel log"><h3>📜 Jurnal Misi</h3><div id="journal">Isi nama dan kelas, kemudian tekan Mula Pengembaraan. Cari penduduk (NPC) dan bantu mereka!</div></div>
+<div class="panel"><h3>🎒 Beg Inventori</h3><div class="inv" id="inventory"><span class="small">Belum ada barang. Selesaikan misi untuk mengumpul item.</span></div><div style="margin-top:10px"><b>🌿 Kesihatan Bumi</b><div class="bar"><span id="earthbar"></span></div></div></div>
+</div>
+<div id="dialog" class="panel"><b id="dlgTitle">Dialog</b><div id="dlgText" style="margin-top:6px"></div><div id="quizOptions"></div><div class="dialogBtns" id="dlgButtons"></div><div id="dlgFeedback" style="font-weight:800;margin-top:8px"></div></div>
+<div id="finish" class="panel" style="display:none;margin-top:10px;text-align:center"></div>
+</div>
+<script>
+const Q=[
+["Apakah yang dimaksudkan dengan sisa domestik?",["Sisa daripada aktiviti rumah tangga","Sisa daripada gunung berapi","Bahan semula jadi di hutan","Asap daripada matahari"],0],
+["Yang manakah contoh sisa domestik pepejal?",["Air basuhan","Air kumbahan","Sisa makanan","Wap air"],2],
+["Antara berikut, yang manakah sisa domestik cecair?",["Botol plastik","Air basuhan","Tin minuman","Surat khabar"],1],
+["Kulit buah dan lebihan sayur tergolong dalam sisa ...",["Organik","Logam","Kaca","Elektronik"],0],
+["Botol plastik, tin dan kertas ialah contoh sisa ...",["Cecair","Pepejal","Gas","Radioaktif"],1],
+["Sisa makanan boleh diuruskan dengan cara ...",["Dibakar di tepi rumah","Dibuang ke sungai","Dijadikan kompos","Dibiarkan di jalan"],2],
+["Pembuangan sampah ke dalam longkang boleh menyebabkan ...",["Banjir kilat","Udara nyaman","Air semakin bersih","Tanah runtuh"],0],
+["Longgokan sampah boleh menjadi tempat pembiakan ...",["Ikan paus","Nyamuk dan lalat","Rusa","Burung helang"],1],
+["Pembakaran terbuka sampah menyebabkan pencemaran ...",["Bunyi","Cahaya","Udara","Tanah sahaja"],2],
+["Sampah plastik di sungai boleh mengancam ...",["Hidupan akuatik","Batuan","Awan","Gunung"],0],
+["Bau busuk daripada sampah menjejaskan ...",["Keselesaan penduduk","Ketinggian rumah","Arah mata angin","Waktu siang"],0],
+["Air larut resap dari tapak pelupusan boleh mencemarkan ...",["Air bawah tanah","Cahaya matahari","Angin","Bunyi"],0],
+["Apakah maksud amalan 3R?",["Reduce, Reuse, Recycle","Read, Run, Rest","Repair, Remove, Return","Rain, River, Road"],0],
+["Membawa beg sendiri ketika membeli-belah ialah amalan ...",["Reduce","Reuse","Recycle","Buang"],0],
+["Menggunakan semula balang sebagai bekas ialah ...",["Reduce","Reuse","Recycle","Reject"],1],
+["Mengasingkan kertas dan tin untuk diproses semula ialah ...",["Kitar semula","Pembakaran","Pembuangan haram","Penimbusan"],0],
+["Cara mengurangkan pembaziran makanan ialah ...",["Ambil makanan mengikut keperluan","Beli terlalu banyak","Buang lebihan ke longkang","Campur semua sampah"],0],
+["Bateri terpakai perlu ...",["Dibuang ke sungai","Diasingkan dan dihantar ke pusat kutipan sesuai","Dibakar","Ditanam di halaman"],1],
+["Tong kitar semula membantu kita ...",["Mengasingkan bahan kitar semula","Menyimpan air","Membakar sampah","Membuang sisa ke sungai"],0],
+["Gotong-royong membersihkan kawasan dapat ...",["Meningkatkan kebersihan","Menambah sampah","Mencemarkan air","Menyekat longkang"],0],
+["Mengapa sisa perlu diasingkan di rumah?",["Memudahkan pengurusan dan kitar semula","Menambahkan bau","Menyukarkan kutipan","Menggalakkan pembakaran"],0],
+["Antara berikut amalan mesra alam ialah ...",["Menggunakan botol air guna semula","Menggunakan plastik sekali guna setiap masa","Membuang minyak ke longkang","Membuang sampah merata-rata"],0],
+["Minyak masak terpakai tidak sepatutnya ...",["Dikumpul untuk pelupusan sesuai","Dituang ke longkang","Disimpan sementara dalam bekas","Dihantar ke pusat kutipan"],1],
+["Kempen kesedaran menggalakkan masyarakat ...",["Mengurus sisa secara bertanggungjawab","Membuang sampah terbuka","Mengabaikan kebersihan","Membazir"],0],
+["Matlamat pengurusan sisa domestik yang sistematik ialah ...",["Menjaga alam sekitar dan kesihatan","Mencemarkan sungai","Menambah sampah haram","Menggalakkan pembaziran"],0]
+];
+const canvas=document.getElementById('world'),c=canvas.getContext('2d');
+const tile=32, cols=25, rows=15;
+let map=[],player={x:2*tile,y:7*tile},keys={},score=0,completed=new Set(),inventory=[],active=false,dialog=false,earth=35,near=null,quizIndex=-1;
+const npcs=[
+{x:6,y:5,name:"Aina",role:"Penduduk",text:"Hai Eco Hero! Kawasan taman kita dipenuhi sampah. Bolehkah kamu bantu saya faham jenis sisa domestik?",qs:[0,1,2,3,4],item:"Lencana Pengasing Sisa",reward:30},
+{x:13,y:3,name:"Pak Din",role:"Pekebun",text:"Sisa organik boleh menjadi sesuatu yang berguna. Bantu saya jawab soalan tentang kesan dan pengurusan sisa!",qs:[5,6,7,8,9],item:"Kompos Ajaib",reward:30},
+{x:19,y:8,name:"Cikgu Maya",role:"Guru Geografi",text:"Bagus, kamu sudah sampai ke pusat ilmu. Mari uji pengetahuan tentang kesan pembuangan sisa domestik.",qs:[10,11,12,13,14],item:"Buku Panduan 3R",reward:30},
+{x:10,y:11,name:"Ravi",role:"Sukarelawan",text:"Kita boleh menyelamatkan bumi melalui tindakan harian. Selesaikan kuiz langkah mengurangkan sisa!",qs:[15,16,17,18,19],item:"Sarung Tangan Hijau",reward:30},
+{x:21,y:3,name:"Penjaga Bumi",role:"Penjaga Alam",text:"Misi terakhir! Tunjukkan bahawa kamu tahu cara mengamalkan gaya hidup lestari.",qs:[20,21,22,23,24],item:"Piala Eco Hero",reward:50}
+];
+function makeMap(){for(let y=0;y<rows;y++){map[y]=[];for(let x=0;x<cols;x++){let v=0;if(x===0||y===0||x===cols-1||y===rows-1)v=1;
+if((x===8&&y>1&&y<13)||(y===7&&x>3&&x<22)){if(!((x===8&&y===7)||(y===7&&x===15)))v=1}
+if((x===4||x===5)&&y>=9&&y<=10)v=2;
+map[y][x]=v;}}}
+function drawTile(x,y,t){let px=x*tile,py=y*tile;c.fillStyle=t===1?'#458b51':t===2?'#77c6e8':'#83cf72';c.fillRect(px,py,tile,tile);
+if(t===1){c.fillStyle='#2d663e';c.fillRect(px,py,32,5);c.fillStyle='#5da56a';c.fillRect(px+4,py+9,6,5);c.fillRect(px+20,py+19,7,5)}
+else if(t===2){c.fillStyle='#b5edff';c.fillRect(px,py,32,32);c.fillStyle='#fff';c.fillRect(px+4,py+7,9,3);}}
+function sprite(x,y,color,kind){let px=x*tile,py=y*tile;c.fillStyle='#293e4a';c.fillRect(px+8,py+21,16,8);c.fillStyle=color;c.fillRect(px+7,py+9,18,15);c.fillStyle='#ffd7a5';c.fillRect(px+9,py+1,14,12);c.fillStyle='#253c48';c.fillRect(px+12,py+5,3,3);c.fillRect(px+19,py+5,3,3);if(kind==='player'){c.fillStyle='#ffcf4d';c.fillRect(px+5,py,22,5)}}
+function draw(){c.clearRect(0,0,800,480);for(let y=0;y<rows;y++)for(let x=0;x<cols;x++)drawTile(x,y,map[y][x]);
+ // props: recycling bins, trees, rubbish piles
+ [[3,3],[10,4],[16,10],[22,11]].forEach(([x,y])=>{c.fillStyle='#2586d2';c.fillRect(x*32+5,y*32+10,22,20);c.fillStyle='white';c.font='17px Arial';c.fillText('♻',x*32+7,y*32+26)});
+ [[3,11],[11,1],[17,5],[23,5]].forEach(([x,y])=>{c.fillStyle='#805333';c.fillRect(x*32+13,y*32+13,7,18);c.fillStyle='#26944e';c.fillRect(x*32+3,y*32,27,22)});
+ npcs.forEach(n=>{if(!npcsDone(n))sprite(n.x,n.y,'#e99a5b','npc')});
+ sprite(Math.round(player.x/tile),Math.round(player.y/tile),'#ff9c42','player');
+ c.fillStyle='#173c35';c.font='bold 13px system-ui';c.fillText('TAMAN DESA  •  PUSAT KITAR SEMULA  •  SUNGAI BERSIH',12,18);
+ if(near&&!dialog){c.fillStyle='#173c35';c.fillRect(245,435,310,32);c.fillStyle='white';c.fillText('Tekan E / ENTER untuk bercakap dengan '+near.name,258,456)}
+}
+function npcsDone(n){return n.qs.every(q=>completed.has(q))}
+function updateHud(){$('score').textContent=score;$('done').textContent=completed.size+'/25';$('itemsCount').textContent=inventory.length;$('earthbar').style.width=earth+'%';$('inventory').innerHTML=inventory.length?inventory.map(x=>`<span class="item">🎁 ${x}</span>`).join(''):'<span class="small">Belum ada barang.</span>'}
+function journal(t){$('journal').textContent=t}
+function findNear(){let px=Math.round(player.x/tile),py=Math.round(player.y/tile);near=null;let best=2;for(let n of npcs){let d=Math.abs(n.x-px)+Math.abs(n.y-py);if(d<best&&!npcsDone(n)){best=d;near=n}}}
+function openDialog(n){dialog=true;$('dialog').style.display='block';$('dlgTitle').textContent='🧑 '+n.name+' · '+n.role;$('dlgText').textContent=n.text;$('quizOptions').innerHTML='';$('dlgFeedback').textContent='';$('dlgButtons').innerHTML='';
+let b=document.createElement('button');b.textContent='Mula kuiz misi';b.onclick=()=>startNpcQuiz(n);$('dlgButtons').appendChild(b);
+let close=document.createElement('button');close.textContent='Tutup';close.onclick=closeDialog;$('dlgButtons').appendChild(close); }
+function startNpcQuiz(n){quizIndex=0;askQuestion(n)}
+function askQuestion(n){let qid=n.qs[quizIndex];if(qid===undefined){if(!inventory.includes(n.item)){inventory.push(n.item);score+=n.reward;earth=Math.min(100,earth+12);updateHud()}$('dlgText').textContent='Misi selesai! '+n.name+' menghadiahkan '+n.item+'. Bumi semakin pulih!';$('quizOptions').innerHTML='';$('dlgFeedback').textContent='🌟 Ganjaran: '+n.reward+' markah';journal('Misi '+n.name+' selesai. Item diterima: '+n.item+'. Teruskan ke NPC seterusnya.');let b=document.createElement('button');b.textContent='Teruskan';b.onclick=closeDialog;$('dlgButtons').innerHTML='';$('dlgButtons').appendChild(b);if(completed.size===25)setTimeout(finish,500);return}
+let q=Q[qid];$('dlgTitle').textContent=`🧠 Kuiz ${qid+1}/25`; $('dlgText').textContent=q[0];$('quizOptions').innerHTML='';$('dlgFeedback').textContent='';
+q[1].forEach((opt,i)=>{let b=document.createElement('button');b.textContent='ABCD'[i]+'. '+opt;b.onclick=()=>{if(i===q[2]){if(!completed.has(qid)){completed.add(qid);score+=10;earth=Math.min(100,earth+2)}$('dlgFeedback').textContent='✅ Betul! +10 markah';$('dlgFeedback').style.color='#188447';updateHud();setTimeout(()=>{quizIndex++;askQuestion(n)},650)}else{$('dlgFeedback').textContent='❌ Belum tepat. Cuba lagi!';$('dlgFeedback').style.color='#c0392b'}};$('quizOptions').appendChild(b)});
+}
+function closeDialog(){dialog=false;$('dialog').style.display='none';findNear();draw()}
+function finish(){$('finish').style.display='block';$('finish').innerHTML=`<h2>🏆 Bumi Berjaya Diselamatkan!</h2><p>Tahniah, ${$('student').value} (${ $('className').value })!</p><p>Markah: <b>${score}</b> · Kuiz: <b>${completed.size}/25</b> · Item: <b>${inventory.length}</b></p><button onclick="location.reload()">Main Semula</button>`;journal('Semua misi selesai. Anda ialah Eco Hero! Teruskan amalan 3R dalam kehidupan seharian.')}
+function move(dx,dy){if(!active||dialog)return;let nx=Math.max(1,Math.min(cols-2,Math.round(player.x/tile)+dx)),ny=Math.max(1,Math.min(rows-2,Math.round(player.y/tile)+dy));if(map[ny][nx]!==1){player.x=nx*tile;player.y=ny*tile}findNear();draw()}
+function action(){if(!active)return;if(near)openDialog(near);else{journal('Cari penduduk yang mempunyai ikon watak. Dekati mereka dan tekan A / ENTER untuk memulakan misi.');}}
+$('start').onclick=()=>{if(!$('student').value.trim()||!$('className').value.trim()){alert('Sila isi nama dan kelas dahulu.');return}active=true;$('setup').style.display='none';journal('Pengembaraan bermula! Cari Aina di bahagian kiri peta. Dekati NPC dan tekan A untuk bercakap.');findNear();draw()};
+$('act').onclick=action;
+function bind(id,dx,dy){let el=$(id);el.addEventListener('pointerdown',e=>{e.preventDefault();move(dx,dy)})}
+bind('left',-1,0);bind('right',1,0);bind('up',0,-1);bind('down',0,1);
+window.addEventListener('keydown',e=>{let k=e.key.toLowerCase();if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();if(k==='arrowup'||k==='w')move(0,-1);if(k==='arrowdown'||k==='s')move(0,1);if(k==='arrowleft'||k==='a')move(-1,0);if(k==='arrowright'||k==='d')move(1,0);if(k===' '||k==='enter'||k==='e')action()});
+makeMap();updateHud();draw();
+</script></body></html>
